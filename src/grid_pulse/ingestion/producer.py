@@ -2,8 +2,6 @@ import json
 
 from confluent_kafka import Producer
 
-from grid_pulse.config import KAFKA_BOOTSTRAP_SERVERS
-
 
 def _on_delivery(err, msg) -> None:
     """Called by the client once the broker confirms a message."""
@@ -13,7 +11,6 @@ def _on_delivery(err, msg) -> None:
         print(f"Delivered to {msg.topic()} partition {msg.partition()} offset {msg.offset()}")
 
 
-def publish(topic: str, key: str, envelope: dict) -> None:
-    producer = Producer({"bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS})
+def publish(producer: Producer, topic: str, key: str, envelope: dict) -> None:
     producer.produce(topic, key=key, value=json.dumps(envelope), on_delivery=_on_delivery)
     producer.flush()
