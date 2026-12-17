@@ -18,7 +18,7 @@ def test_message_to_row() -> None:
         value=json.dumps(envelope).encode("utf-8"),
     )
 
-    assert row["kafka_topc"] == "carbon.national.raw"
+    assert row["kafka_topic"] == "carbon.national.raw"
     assert row["kafka_offset"] == 7
     assert row["source"] == "carbonintensity"
     assert row["endpoint"] == "/intensity"
