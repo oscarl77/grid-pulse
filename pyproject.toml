@@ -7,7 +7,10 @@ authors = [
     { name = "oscarl77", email = "oscarlaurens18@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "confluent-kafka>=2.16.2",
+    "httpx>=0.29.0",
+]
 
 [project.scripts]
 grid-pulse = "grid_pulse:main"
