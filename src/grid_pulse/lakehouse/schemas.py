@@ -11,7 +11,7 @@ from pyiceberg.types import (
 BRONZE_CARBON_RAW = Schema(
     NestedField(1, "kafka_topic", StringType(), required=True),
     NestedField(2, "kafka_partition", IntegerType(), required=True),
-    NestedField(3, "kafka_offset", IntegerType(), required=True),
+    NestedField(3, "kafka_offset", LongType(), required=True),
     NestedField(4, "source", StringType(), required=True),
     NestedField(5, "endpoint", StringType(), required=True),
     NestedField(6, "fetched_at", TimestamptzType(), required=True),
