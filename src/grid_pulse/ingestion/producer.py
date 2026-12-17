@@ -1,14 +1,17 @@
 import json
+import logging
 
 from confluent_kafka import Producer
+
+logger = logging.getLogger(__name__)
 
 
 def _on_delivery(err, msg) -> None:
     """Called by the client once the broker confirms a message."""
     if err is not None:
-        print(f"Delivery failed: {err}")
+        logger.error(f"Delivery failed: {err}")
     else:
-        print(f"Delivered to {msg.topic()} partition {msg.partition()} offset {msg.offset()}")
+        logger.info(f"Delivered to {msg.topic()} partition {msg.partition()} offset {msg.offset()}")
 
 
 def publish(producer: Producer, topic: str, key: str, envelope: dict) -> None:
