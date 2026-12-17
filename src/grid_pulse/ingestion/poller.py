@@ -17,8 +17,8 @@ POLL_INTERVAL_SECONDS = 300  # To be revised
 
 
 def poll_once(producer: Producer) -> None:
-    """Once cycle: fetch both endpoints and publish each envelope."""
-    national_envelope = build_envelope("/national", fetch_national_intensity())
+    """One cycle: fetch both endpoints and publish each envelope."""
+    national_envelope = build_envelope("/intensity", fetch_national_intensity())
     publish(producer, TOPIC_CARBON_NATIONAL, "national", national_envelope)
     regional_envelope = build_envelope("/regional", fetch_regional_intensity())
     publish(producer, TOPIC_CARBON_REGIONAL, "regional", regional_envelope)
@@ -30,7 +30,9 @@ def run() -> None:
         while True:
             try:
                 poll_once(producer)
-                producer.flush()
+                remaining = producer.flush(30)
+                if remaining:
+                    raise RuntimeError(f"{remaining} messages undelivered after 30s")
             except Exception:
                 logger.exception("Poll cycle failed")
             time.sleep(POLL_INTERVAL_SECONDS)
