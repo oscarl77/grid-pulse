@@ -11,6 +11,22 @@ class RawMessage:
     value: bytes | None
 
 
+def message_to_row(topic: str, partition: int, offset: int, value: bytes) -> dict:
+    envelope = json.loads(value)
+    fetched_at = datetime.fromisoformat(envelope["fetched_at"])
+    if fetched_at.tzinfo is None:
+        raise ValueError("fetched_at has no timezone")
+    return {
+        "kafka_topic": topic,
+        "kafka_partition": partition,
+        "kafka_offset": offset,
+        "source": envelope["source"],
+        "endpoint": envelope["endpoint"],
+        "fetched_at": datetime.fromisoformat(envelope["fetched_at"]),
+        "payload": json.dumps(envelope["payload"]),
+    }
+
+
 def split_messages(messages: list[RawMessage]) -> tuple[list[dict], list[dict]]:
     """Return (bronze_rows, dead_letter_rows)."""
     good, bad = [], []
@@ -29,19 +45,3 @@ def split_messages(messages: list[RawMessage]) -> tuple[list[dict], list[dict]]:
                 }
             )
     return good, bad
-
-
-def message_to_row(topic: str, partition: int, offset: int, value: bytes) -> dict:
-    envelope = json.loads(value)
-    fetched_at = datetime.fromisoformat(envelope["fetched_at"])
-    if fetched_at.tzinfo is None:
-        raise ValueError("fetched_at has no timezone")
-    return {
-        "kafka_topic": topic,
-        "kafka_partition": partition,
-        "kafka_offset": offset,
-        "source": envelope["source"],
-        "endpoint": envelope["endpoint"],
-        "fetched_at": datetime.fromisoformat(envelope["fetched_at"]),
-        "payload": json.dumps(envelope["payload"]),
-    }
