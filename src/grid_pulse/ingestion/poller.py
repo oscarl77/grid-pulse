@@ -23,7 +23,7 @@ POLL_INTERVAL_SECONDS = 300  # To be revised
 
 
 def poll_once(producer: Producer) -> None:
-    """One cycle: fetch both endpoints and publish each envelope."""
+    """One cycle: fetch all endpoints and publish each envelope."""
     feeds = [
         # (topic, key, source, endpoint, fetch function)
         (
@@ -37,7 +37,7 @@ def poll_once(producer: Producer) -> None:
             TOPIC_CARBON_REGIONAL,
             "regional",
             "carbonintensity",
-            "/intensity",
+            "/regional",
             fetch_regional_intensity,
         ),
         (TOPIC_ELEXON_FUELHH, "fuelhh", "elexon", "/datasets/FUELHH", fetch_fuelhh),
@@ -47,7 +47,7 @@ def poll_once(producer: Producer) -> None:
             envelope = build_envelope(source, endpoint, fetch())
             publish(producer, topic, key, envelope)
         except Exception:
-            logger.Exception("Fetch failed for %s", endpoint)
+            logger.exception("Fetch failed for %s", endpoint)
 
 
 def run() -> None:
