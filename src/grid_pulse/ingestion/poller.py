@@ -3,11 +3,17 @@ import time
 
 from confluent_kafka import Producer
 
-from grid_pulse.config import KAFKA_BOOTSTRAP_SERVERS, TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL
+from grid_pulse.config import (
+    KAFKA_BOOTSTRAP_SERVERS,
+    TOPIC_CARBON_NATIONAL,
+    TOPIC_CARBON_REGIONAL,
+    TOPIC_ELEXON_FUELHH,
+)
 from grid_pulse.ingestion.carbon import (
     fetch_national_intensity,
     fetch_regional_intensity,
 )
+from grid_pulse.ingestion.elexon import fetch_fuelhh
 from grid_pulse.ingestion.envelope import build_envelope
 from grid_pulse.ingestion.producer import publish
 
@@ -18,11 +24,30 @@ POLL_INTERVAL_SECONDS = 300  # To be revised
 
 def poll_once(producer: Producer) -> None:
     """One cycle: fetch both endpoints and publish each envelope."""
-    source = "carbonintensity"
-    national_envelope = build_envelope(source, "/intensity", fetch_national_intensity())
-    publish(producer, TOPIC_CARBON_NATIONAL, "national", national_envelope)
-    regional_envelope = build_envelope(source, "/regional", fetch_regional_intensity())
-    publish(producer, TOPIC_CARBON_REGIONAL, "regional", regional_envelope)
+    feeds = [
+        # (topic, key, source, endpoint, fetch function)
+        (
+            TOPIC_CARBON_NATIONAL,
+            "national",
+            "carbonintensity",
+            "/intensity",
+            fetch_national_intensity,
+        ),
+        (
+            TOPIC_CARBON_REGIONAL,
+            "regional",
+            "carbonintensity",
+            "/intensity",
+            fetch_regional_intensity,
+        ),
+        (TOPIC_ELEXON_FUELHH, "fuelhh", "elexon", "/datasets/FUELHH", fetch_fuelhh),
+    ]
+    for topic, key, source, endpoint, fetch in feeds:
+        try:
+            envelope = build_envelope(source, endpoint, fetch())
+            publish(producer, topic, key, envelope)
+        except Exception:
+            logger.Exception("Fetch failed for %s", endpoint)
 
 
 def run() -> None:
