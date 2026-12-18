@@ -5,10 +5,10 @@ from confluent_kafka import Producer
 
 from grid_pulse.config import KAFKA_BOOTSTRAP_SERVERS, TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL
 from grid_pulse.ingestion.carbon import (
-    build_envelope,
     fetch_national_intensity,
     fetch_regional_intensity,
 )
+from grid_pulse.ingestion.envelope import build_envelope
 from grid_pulse.ingestion.producer import publish
 
 logger = logging.getLogger(__name__)
@@ -18,9 +18,10 @@ POLL_INTERVAL_SECONDS = 300  # To be revised
 
 def poll_once(producer: Producer) -> None:
     """One cycle: fetch both endpoints and publish each envelope."""
-    national_envelope = build_envelope("/intensity", fetch_national_intensity())
+    source = "carbonintensity"
+    national_envelope = build_envelope(source, "/intensity", fetch_national_intensity())
     publish(producer, TOPIC_CARBON_NATIONAL, "national", national_envelope)
-    regional_envelope = build_envelope("/regional", fetch_regional_intensity())
+    regional_envelope = build_envelope(source, "/regional", fetch_regional_intensity())
     publish(producer, TOPIC_CARBON_REGIONAL, "regional", regional_envelope)
 
 
