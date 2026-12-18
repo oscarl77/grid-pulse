@@ -10,9 +10,10 @@ def _get_json(path: str) -> dict:
 
 
 def fetch_national_intensity() -> dict:
-    """Call the /intensity endpoint and return the parsed JSON"""
+    """Call the national /intensity endpoint and return the parsed JSON"""
     return _get_json("/intensity")
 
 
 def fetch_regional_intensity() -> dict:
+    """Call the regional /intensity endpoint and return the parsed JSON"""
     return _get_json("/regional")
