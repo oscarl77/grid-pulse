@@ -2,7 +2,7 @@ import json
 
 from grid_pulse.consumer.bronze import message_to_row
 from grid_pulse.lakehouse.catalog import get_catalog
-from grid_pulse.lakehouse.tables import get_bronze_table
+from grid_pulse.lakehouse.tables import get_bronze_carbon_table
 from grid_pulse.lakehouse.writer import write_batch
 
 ENVELOPE = json.dumps(
@@ -16,7 +16,7 @@ ENVELOPE = json.dumps(
 
 
 def test_write_batch_appends_rows(tmp_path) -> None:
-    table = get_bronze_table(get_catalog(tmp_path))
+    table = get_bronze_carbon_table(get_catalog(tmp_path))
     rows = [
         message_to_row("carbon.national.raw", 0, 0, ENVELOPE),
         message_to_row("carbon.national.raw", 0, 1, ENVELOPE),
@@ -27,7 +27,7 @@ def test_write_batch_appends_rows(tmp_path) -> None:
 
 
 def test_write_batch_with_no_rows_creates_no_snapshot(tmp_path) -> None:
-    table = get_bronze_table(get_catalog(tmp_path))
+    table = get_bronze_carbon_table(get_catalog(tmp_path))
     write_batch(table, [])
 
     assert table.metadata.snapshots == []
