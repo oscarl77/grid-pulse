@@ -4,7 +4,7 @@ from confluent_kafka import Consumer
 
 from grid_pulse.config import KAFKA_BOOTSTRAP_SERVERS, TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL
 from grid_pulse.consumer.bronze import RawMessage, split_messages
-from grid_pulse.lakehouse.tables import get_bronze_table, get_dead_letter_table
+from grid_pulse.lakehouse.tables import get_bronze_carbon_table, get_dead_letter_table
 from grid_pulse.lakehouse.writer import write_batch
 
 logger = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ def run() -> None:
         }
     )
     consumer.subscribe([TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL])
-    bronze = get_bronze_table()
+    bronze = get_bronze_carbon_table()
     dead_letter = get_dead_letter_table()
     try:
         while True:
