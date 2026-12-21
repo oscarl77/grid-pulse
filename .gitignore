@@ -237,4 +237,4 @@ pip-selfcheck.json
 # Generated data and SQLite files
 warehouse/
 
-.md
+*.md
