@@ -1,7 +1,7 @@
 import json
 from datetime import datetime
 
-from grid_pulse.consumer.bronze import RawMessage, message_to_row, split_messages
+from grid_pulse.consumer.bronze import RawMessage, group_by_topic, message_to_row, split_messages
 
 VALID = json.dumps(
     {
@@ -49,3 +49,17 @@ def test_message_to_row() -> None:
     assert row["endpoint"] == "/intensity"
     assert row["fetched_at"] == datetime.fromisoformat("2026-12-17T19:31:07+00:00")
     assert row["payload"] == json.dumps(envelope["payload"])
+
+
+def test_group_by_topic() -> None:
+    rows = [
+        {"kafka_topic": "carbon.national.raw", "kafka_offset": 0},
+        {"kafka_topic": "elexon.fuelhh.raw", "kafka_offset": 0},
+        {"kafka_topic": "carbon.national.raw", "kafka_offset": 1},
+    ]
+
+    groups = group_by_topic(rows)
+
+    assert set(groups) == {"carbon.national.raw", "elexon.fuelhh.raw"}
+    assert [r["kafka_offset"] for r in groups["carbon.national.raw"]] == [0, 1]
+    assert [r["kafka_offset"] for r in groups["elexon.fuelhh.raw"]] == [0]
