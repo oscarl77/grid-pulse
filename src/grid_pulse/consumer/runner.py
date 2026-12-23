@@ -2,9 +2,18 @@ import logging
 
 from confluent_kafka import Consumer
 
-from grid_pulse.config import KAFKA_BOOTSTRAP_SERVERS, TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL
-from grid_pulse.consumer.bronze import RawMessage, split_messages
-from grid_pulse.lakehouse.tables import get_bronze_table, get_dead_letter_table
+from grid_pulse.config import (
+    KAFKA_BOOTSTRAP_SERVERS,
+    TOPIC_CARBON_NATIONAL,
+    TOPIC_CARBON_REGIONAL,
+    TOPIC_ELEXON_FUELHH,
+)
+from grid_pulse.consumer.bronze import RawMessage, group_by_topic, split_messages
+from grid_pulse.lakehouse.tables import (
+    get_bronze_carbon_table,
+    get_bronze_elexon_table,
+    get_dead_letter_table,
+)
 from grid_pulse.lakehouse.writer import write_batch
 
 logger = logging.getLogger(__name__)
@@ -19,8 +28,13 @@ def run() -> None:
             "enable.auto.commit": False,
         }
     )
-    consumer.subscribe([TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL])
-    bronze = get_bronze_table()
+    carbon = get_bronze_carbon_table()
+    tables = {
+        TOPIC_CARBON_NATIONAL: carbon,
+        TOPIC_CARBON_REGIONAL: carbon,
+        TOPIC_ELEXON_FUELHH: get_bronze_elexon_table(),
+    }
+    consumer.subscribe(list(tables))
     dead_letter = get_dead_letter_table()
     try:
         while True:
@@ -32,8 +46,11 @@ def run() -> None:
                 for m in messages
                 if m.error() is None
             ]
+            if not raw:
+                continue
             good, bad = split_messages(raw)
-            write_batch(bronze, good)
+            for topic, rows in group_by_topic(good).items():
+                write_batch(tables[topic], rows)
             write_batch(dead_letter, bad)
             consumer.commit(asynchronous=False)
             logger.info("Wrote %d rows, %d dead letters", len(good), len(bad))

@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 import httpx
 
 BASE_URL = "https://api.carbonintensity.org.uk"
@@ -12,15 +10,10 @@ def _get_json(path: str) -> dict:
 
 
 def fetch_national_intensity() -> dict:
-    """Call the /intensity endpoint and return the parsed JSON"""
+    """Call the national /intensity endpoint and return the parsed JSON"""
     return _get_json("/intensity")
 
 
 def fetch_regional_intensity() -> dict:
+    """Call the regional /intensity endpoint and return the parsed JSON"""
     return _get_json("/regional")
-
-
-def build_envelope(endpoint: str, payload: dict) -> dict:
-    source = "carbonintensity"
-    current_time = datetime.now(UTC).isoformat()
-    return {"source": source, "endpoint": endpoint, "fetched_at": current_time, "payload": payload}

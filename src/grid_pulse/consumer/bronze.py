@@ -1,4 +1,5 @@
 import json
+from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -45,3 +46,11 @@ def split_messages(messages: list[RawMessage]) -> tuple[list[dict], list[dict]]:
                 }
             )
     return good, bad
+
+
+def group_by_topic(rows: list[dict]) -> dict[str, list[dict]]:
+    """Group bronze rows by their kafka_topic, keeping their order."""
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["kafka_topic"]].append(row)
+    return dict(groups)

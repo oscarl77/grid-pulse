@@ -8,7 +8,7 @@ from pyiceberg.types import (
     TimestamptzType,
 )
 
-BRONZE_CARBON_RAW = Schema(
+BRONZE_RAW = Schema(
     NestedField(1, "kafka_topic", StringType(), required=True),
     NestedField(2, "kafka_partition", IntegerType(), required=True),
     NestedField(3, "kafka_offset", LongType(), required=True),
@@ -18,7 +18,7 @@ BRONZE_CARBON_RAW = Schema(
     NestedField(7, "payload", StringType(), required=True),
 )
 
-BRONZE_CARBON_DEAD_LETTER = Schema(
+BRONZE_DEAD_LETTER = Schema(
     NestedField(1, "kafka_topic", StringType(), required=True),
     NestedField(2, "kafka_partition", IntegerType(), required=True),
     NestedField(3, "kafka_offset", LongType(), required=True),
