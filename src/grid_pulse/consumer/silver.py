@@ -23,3 +23,16 @@ def parse_national(bronze_row: dict) -> list[dict]:
             }
         )
     return silver_list
+
+
+def latest_per_period(rows: list[dict]) -> list[dict]:
+    """Keep one row per period_from: the one with the latest fetched_at."""
+    latest = {}
+    for row in rows:
+        key = row["period_from"]
+        if key not in latest or (row["fetched_at"], row["kafka_offset"]) > (
+            latest[key]["fetched_at"],
+            latest[key]["kafka_offset"],
+        ):
+            latest[key] = row
+    return list(latest.values())
