@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from grid_pulse.consumer.silver import parse_national
+from grid_pulse.consumer.silver import latest_per_period, parse_national
 
 BRONZE_ROW = {
     "kafka_topic": "carbon.national.raw",
@@ -51,3 +51,38 @@ def test_parse_national_empty_payload_list_returns_no_rows() -> None:
     rows = parse_national(empty_row)
 
     assert rows == []
+
+
+def test_latest_per_period_keeps_newest_fetch() -> None:
+    rows = [
+        {
+            "period_from": datetime(2026, 12, 17, 20, 0, tzinfo=UTC),
+            "fetched_at": datetime(2026, 12, 17, 20, 49, tzinfo=UTC),
+            "kafka_offset": 1,
+            "actual": None,
+        },
+        {
+            "period_from": datetime(2026, 12, 17, 20, 0, tzinfo=UTC),
+            "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
+            "kafka_offset": 3,
+            "actual": 113,
+        },
+        {
+            "period_from": datetime(2026, 12, 17, 20, 30, tzinfo=UTC),
+            "fetched_at": datetime(2026, 12, 17, 21, 2, tzinfo=UTC),
+            "kafka_offset": 4,
+            "actual": 110,
+        },
+        {
+            "period_from": datetime(2026, 12, 17, 20, 0, tzinfo=UTC),
+            "fetched_at": datetime(2026, 12, 17, 20, 51, tzinfo=UTC),
+            "kafka_offset": 2,
+            "actual": 112,
+        },
+    ]
+    result = latest_per_period(rows)
+    matches = [r for r in result if r["period_from"] == datetime(2026, 12, 17, 20, 0, tzinfo=UTC)]
+
+    assert len(result) == 2
+    assert len(matches) == 1
+    assert matches[0]["kafka_offset"] == 3
