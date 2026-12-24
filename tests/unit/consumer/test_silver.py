@@ -3,9 +3,9 @@ from datetime import UTC, datetime
 
 import pytest
 
-from grid_pulse.consumer.silver import latest_per_period, parse_national
+from grid_pulse.consumer.silver import latest_per_period, parse_national, parse_regional
 
-BRONZE_ROW = {
+NATIONAL_ROW = {
     "kafka_topic": "carbon.national.raw",
     "kafka_partition": 0,
     "kafka_offset": 5,
@@ -23,9 +23,36 @@ BRONZE_ROW = {
     ),
 }
 
+REGIONAL_ROW = {
+    **NATIONAL_ROW,
+    "kafka_topic": "carbon.regional.raw",
+    "payload": json.dumps(
+        {
+            "data": [
+                {
+                    "from": "2026-12-17T20:30Z",
+                    "to": "2026-12-17T21:00Z",
+                    "regions": [
+                        {
+                            "regionid": 1,
+                            "shortname": "North Scotland",
+                            "intensity": {"forecast": 0, "index": "very low"},
+                        },
+                        {
+                            "regionid": 13,
+                            "shortname": "London",
+                            "intensity": {"forecast": 150, "index": "moderate"},
+                        },
+                    ],
+                }
+            ]
+        }
+    ),
+}
+
 
 def test_parse_national_returns_one_row_per_half_hour() -> None:
-    rows = parse_national(BRONZE_ROW)
+    rows = parse_national(NATIONAL_ROW)
 
     assert len(rows) == 1
     row = rows[0]
@@ -34,26 +61,26 @@ def test_parse_national_returns_one_row_per_half_hour() -> None:
     assert row["forecast"] == 110
     assert row["actual"] == 113
     assert row["intensity_index"] == "moderate"
-    assert row["kafka_topic"] == BRONZE_ROW["kafka_topic"]
-    assert row["kafka_partition"] == BRONZE_ROW["kafka_partition"]
-    assert row["kafka_offset"] == BRONZE_ROW["kafka_offset"]
-    assert row["fetched_at"] == BRONZE_ROW["fetched_at"]
+    assert row["kafka_topic"] == NATIONAL_ROW["kafka_topic"]
+    assert row["kafka_partition"] == NATIONAL_ROW["kafka_partition"]
+    assert row["kafka_offset"] == NATIONAL_ROW["kafka_offset"]
+    assert row["fetched_at"] == NATIONAL_ROW["fetched_at"]
 
 
 def test_parse_national_empty_payload_raises() -> None:
-    empty_row = {**BRONZE_ROW, "payload": json.dumps({})}
+    empty_row = {**NATIONAL_ROW, "payload": json.dumps({})}
     with pytest.raises(KeyError):
         parse_national(empty_row)
 
 
 def test_parse_national_empty_payload_list_returns_no_rows() -> None:
-    empty_row = {**BRONZE_ROW, "payload": json.dumps({"data": []})}
+    empty_row = {**NATIONAL_ROW, "payload": json.dumps({"data": []})}
     rows = parse_national(empty_row)
 
     assert rows == []
 
 
-def test_latest_per_period_keeps_newest_fetch() -> None:
+def test_latest_per_period_national_keeps_newest_fetch() -> None:
     rows = [
         {
             "period_from": datetime(2026, 12, 17, 20, 0, tzinfo=UTC),
@@ -86,3 +113,73 @@ def test_latest_per_period_keeps_newest_fetch() -> None:
     assert len(result) == 2
     assert len(matches) == 1
     assert matches[0]["kafka_offset"] == 3
+
+
+def test_parse_regional_returns_one_row_per_region() -> None:
+    shared = {
+        "kafka_topic": "carbon.regional.raw",
+        "kafka_partition": 0,
+        "kafka_offset": 5,
+        "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
+        "period_from": datetime(2026, 12, 17, 20, 30, tzinfo=UTC),
+        "period_to": datetime(2026, 12, 17, 21, 0, tzinfo=UTC),
+    }
+
+    assert parse_regional(REGIONAL_ROW) == [
+        {
+            **shared,
+            "region_id": 1,
+            "region_name": "North Scotland",
+            "forecast": 0,
+            "intensity_index": "very low",
+        },
+        {
+            **shared,
+            "region_id": 13,
+            "region_name": "London",
+            "forecast": 150,
+            "intensity_index": "moderate",
+        },
+    ]
+
+
+def test_latest_per_period_regional_keeps_newest_fetch_per_region() -> None:
+    period = datetime(2026, 12, 17, 20, 30, tzinfo=UTC)
+    older = datetime(2026, 12, 17, 20, 49, tzinfo=UTC)
+    newer = datetime(2026, 12, 17, 20, 55, tzinfo=UTC)
+    rows = [
+        {
+            "kafka_offset": 0,
+            "fetched_at": older,
+            "region_id": 1,
+            "period_from": period,
+        },
+        {
+            "kafka_offset": 0,
+            "fetched_at": older,
+            "region_id": 13,
+            "period_from": period,
+        },
+        {
+            "kafka_offset": 1,
+            "fetched_at": newer,
+            "region_id": 1,
+            "period_from": period,
+        },
+    ]
+    result = latest_per_period(rows)
+
+    assert result == [
+        {
+            "kafka_offset": 1,
+            "fetched_at": newer,
+            "region_id": 1,
+            "period_from": period,
+        },
+        {
+            "kafka_offset": 0,
+            "fetched_at": older,
+            "region_id": 13,
+            "period_from": period,
+        },
+    ]
