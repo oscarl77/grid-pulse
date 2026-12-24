@@ -92,6 +92,7 @@ def test_parse_national_returns_one_row_per_half_hour() -> None:
     row = rows[0]
     assert row["period_from"] == datetime(2026, 12, 17, 20, 0, tzinfo=UTC)
     assert row["period_to"] == datetime(2026, 12, 17, 20, 30, tzinfo=UTC)
+    assert row["settlement_period"] == 41
     assert row["forecast"] == 110
     assert row["actual"] == 113
     assert row["intensity_index"] == "moderate"
