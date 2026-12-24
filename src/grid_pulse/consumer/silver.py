@@ -1,5 +1,8 @@
 import json
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+UK = ZoneInfo("Europe/London")
 
 
 def parse_national(bronze_row: dict) -> list[dict]:
@@ -97,3 +100,14 @@ def latest_fuelhh(rows: list[dict]) -> list[dict]:
         ):
             latest[key] = row
     return list(latest.values())
+
+
+def to_settlement(period_from: datetime) -> tuple[date, int]:
+    """UTC start of a half-hour -> (UK settlement date, settlement period)."""
+    settlement_date = period_from.astimezone(UK).date()
+    uk_midnight = datetime(
+        settlement_date.year, settlement_date.month, settlement_date.day, tzinfo=UK
+    )
+    uk_midnight_utc = uk_midnight.astimezone(UTC)
+    period = (period_from - uk_midnight_utc) // timedelta(minutes=30) + 1
+    return (settlement_date, period)

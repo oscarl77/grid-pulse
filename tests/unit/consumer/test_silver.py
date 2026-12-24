@@ -9,6 +9,7 @@ from grid_pulse.consumer.silver import (
     parse_fuelhh,
     parse_national,
     parse_regional,
+    to_settlement,
 )
 
 NATIONAL_ROW = {
@@ -257,3 +258,21 @@ def test_latest_fuelhh_chooses_newer_publish_time_over_newer_fetch() -> None:
     ]
 
     assert latest_fuelhh(rows) == [rows[1], rows[2]]
+
+
+@pytest.mark.parametrize(
+    ("period_from", "expected"),
+    [
+        # winter: UK time matches UTC
+        (datetime(2026, 12, 21, 18, 30, tzinfo=UTC), (date(2026, 12, 21), 38)),
+        # summer: 23:00 UTC is already the next day in the UK
+        (datetime(2027, 6, 30, 23, 0, tzinfo=UTC), (date(2027, 7, 1), 1)),
+        # spring forward: the last period of a 46-period day
+        (datetime(2027, 3, 28, 22, 30, tzinfo=UTC), (date(2027, 3, 28), 46)),
+        # autumn back: the last period of a 50-period day
+        (datetime(2027, 10, 31, 23, 30, tzinfo=UTC), (date(2027, 10, 31), 50)),
+    ],
+    ids=["winter", "bst-new-day", "46-period-day", "50-period-day"],
+)
+def test_to_settlement(period_from: datetime, expected: tuple[date, int]) -> None:
+    assert to_settlement(period_from) == expected
