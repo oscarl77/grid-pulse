@@ -36,10 +36,8 @@ def parse_regional(bronze_row: dict) -> list[dict]:
     payload = json.loads(bronze_row["payload"])
     silver_list = []
     for period in payload["data"]:
+        settlement_date, settlement_period = to_settlement(datetime.fromisoformat(period["from"]))
         for region in period["regions"]:
-            settlement_date, settlement_period = to_settlement(
-                datetime.fromisoformat(period["from"])
-            )
             silver_list.append(
                 {
                     "kafka_topic": bronze_row["kafka_topic"],
