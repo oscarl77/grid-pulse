@@ -36,4 +36,15 @@ def build_silver(catalog: Catalog | None = None) -> None:
 
     for topic, (_, table) in targets.items():
         latest = latest_per_period(parsed[topic])
-        upsert_batch(table, latest)
+        inserted, updated = upsert_batch(table, latest)
+        logger.info(
+            "%s: %d rows inserted, %d updated",
+            ".".join(table.name()),
+            inserted,
+            updated,
+        )
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    build_silver()

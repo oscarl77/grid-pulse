@@ -11,10 +11,12 @@ def write_batch(table: Table, rows: list[dict]) -> None:
     table.append(arrow_table)
 
 
-def upsert_batch(table: Table, rows: list[dict]) -> None:
+def upsert_batch(table: Table, rows: list[dict]) -> tuple[int, int]:
     """Insert new rows and update existing ones, matched on the table's
-    identifier fields."""
+    identifier fields.
+    Returns (rows inserted, rows updated)."""
     if not rows:
-        return
+        return 0, 0
     arrow_table = pa.Table.from_pylist(rows, schema=table.schema().as_arrow())
-    table.upsert(arrow_table)
+    result = table.upsert(arrow_table)
+    return result.rows_inserted, result.rows_updated
