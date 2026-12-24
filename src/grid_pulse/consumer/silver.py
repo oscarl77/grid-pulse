@@ -25,19 +25,6 @@ def parse_national(bronze_row: dict) -> list[dict]:
     return silver_list
 
 
-def latest_per_period(rows: list[dict]) -> list[dict]:
-    """Keep latest row per (period_from, region); national has no region."""
-    latest = {}
-    for row in rows:
-        key = (row["period_from"], row.get("region_id"))
-        if key not in latest or (row["fetched_at"], row["kafka_offset"]) > (
-            latest[key]["fetched_at"],
-            latest[key]["kafka_offset"],
-        ):
-            latest[key] = row
-    return list(latest.values())
-
-
 def parse_regional(bronze_row: dict) -> list[dict]:
     """One bronze row -> one silver row per region per half-hour."""
     payload = json.loads(bronze_row["payload"])
@@ -82,3 +69,16 @@ def parse_fuelhh(bronze_row: dict) -> list[dict]:
             }
         )
     return silver_list
+
+
+def latest_per_period(rows: list[dict]) -> list[dict]:
+    """Keep latest row per (period_from, region); national has no region."""
+    latest = {}
+    for row in rows:
+        key = (row["period_from"], row.get("region_id"))
+        if key not in latest or (row["fetched_at"], row["kafka_offset"]) > (
+            latest[key]["fetched_at"],
+            latest[key]["kafka_offset"],
+        ):
+            latest[key] = row
+    return list(latest.values())
