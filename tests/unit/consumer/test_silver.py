@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime
 import pytest
 
 from grid_pulse.consumer.silver import (
+    latest_fuelhh,
     latest_per_period,
     parse_fuelhh,
     parse_national,
@@ -234,3 +235,25 @@ def test_parse_fuelhh_returns_one_row_per_fuel_type() -> None:
         {**shared, "fuel_type": "BIOMASS", "generation_mw": 3226},
         {**shared, "fuel_type": "PS", "generation_mw": -250},
     ]
+
+
+def fuelhh_version(fuel_type: str, published: int, fetched: int, mw: int) -> dict:
+    return {
+        "settlement_date": date(2026, 12, 21),
+        "settlement_period": 38,
+        "fuel_type": fuel_type,
+        "publish_time": datetime(2026, 12, 21, 19, published, tzinfo=UTC),
+        "fetched_at": datetime(2026, 12, 21, 20, fetched, tzinfo=UTC),
+        "kafka_offset": fetched,
+        "generation_mw": mw,
+    }
+
+
+def test_latest_fuelhh_chooses_newer_publish_time_over_newer_fetch() -> None:
+    rows = [
+        fuelhh_version("BIOMASS", published=0, fetched=30, mw=3226),  # old figure, fetched late
+        fuelhh_version("BIOMASS", published=5, fetched=10, mw=3300),  # revised figure
+        fuelhh_version("PS", published=0, fetched=10, mw=-250),
+    ]
+
+    assert latest_fuelhh(rows) == [rows[1], rows[2]]
