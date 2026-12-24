@@ -91,6 +91,7 @@ def test_build_silver_dedupes_skips_bad_rows_and_is_idempotent(tmp_path) -> None
 
     assert len(national) == 1
     assert national[0]["actual"] == 113
+    assert national[0]["settlement_period"] == 41
 
     regional = get_silver_regional_table(catalog).scan().to_arrow().to_pylist()
 
