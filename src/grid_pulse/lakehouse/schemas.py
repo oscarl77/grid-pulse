@@ -35,9 +35,11 @@ SILVER_CARBON_NATIONAL = Schema(
     NestedField(4, "fetched_at", TimestamptzType(), required=True),
     NestedField(5, "period_from", TimestamptzType(), required=True),
     NestedField(6, "period_to", TimestamptzType(), required=True),
-    NestedField(7, "forecast", IntegerType(), required=True),
-    NestedField(8, "intensity_index", StringType(), required=True),
-    NestedField(9, "actual", IntegerType(), required=False),
+    NestedField(7, "settlement_date", DateType(), required=True),
+    NestedField(8, "settlement_period", IntegerType(), required=True),
+    NestedField(9, "forecast", IntegerType(), required=True),
+    NestedField(10, "intensity_index", StringType(), required=True),
+    NestedField(11, "actual", IntegerType(), required=False),
     identifier_field_ids=[5],
 )
 
@@ -48,11 +50,13 @@ SILVER_CARBON_REGIONAL = Schema(
     NestedField(4, "fetched_at", TimestamptzType(), required=True),
     NestedField(5, "period_from", TimestamptzType(), required=True),
     NestedField(6, "period_to", TimestamptzType(), required=True),
-    NestedField(7, "region_id", IntegerType(), required=True),
-    NestedField(8, "region_name", StringType(), required=True),
-    NestedField(9, "forecast", IntegerType(), required=True),
-    NestedField(10, "intensity_index", StringType(), required=True),
-    identifier_field_ids=[5, 7],
+    NestedField(7, "settlement_date", DateType(), required=True),
+    NestedField(8, "settlement_period", IntegerType(), required=True),
+    NestedField(9, "region_id", IntegerType(), required=True),
+    NestedField(10, "region_name", StringType(), required=True),
+    NestedField(11, "forecast", IntegerType(), required=True),
+    NestedField(12, "intensity_index", StringType(), required=True),
+    identifier_field_ids=[5, 9],
 )
 
 SILVER_FUELHH = Schema(
