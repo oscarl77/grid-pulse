@@ -1,9 +1,14 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
-from grid_pulse.consumer.silver import latest_per_period, parse_national, parse_regional
+from grid_pulse.consumer.silver import (
+    latest_per_period,
+    parse_fuelhh,
+    parse_national,
+    parse_regional,
+)
 
 NATIONAL_ROW = {
     "kafka_topic": "carbon.national.raw",
@@ -45,6 +50,33 @@ REGIONAL_ROW = {
                         },
                     ],
                 }
+            ]
+        }
+    ),
+}
+
+FUELHH_ROW = {
+    **NATIONAL_ROW,
+    "kafka_topic": "elexon.fuelhh.raw",
+    "payload": json.dumps(
+        {
+            "data": [
+                {
+                    "publishTime": "2026-12-21T19:00:00Z",
+                    "startTime": "2026-12-21T18:30:00Z",
+                    "settlementDate": "2026-12-21",
+                    "settlementPeriod": 38,
+                    "fuelType": "BIOMASS",
+                    "generation": 3226,
+                },
+                {
+                    "publishTime": "2026-12-21T19:00:00Z",
+                    "startTime": "2026-12-21T18:30:00Z",
+                    "settlementDate": "2026-12-21",
+                    "settlementPeriod": 38,
+                    "fuelType": "PS",
+                    "generation": -250,
+                },
             ]
         }
     ),
@@ -182,4 +214,23 @@ def test_latest_per_period_regional_keeps_newest_fetch_per_region() -> None:
             "region_id": 13,
             "period_from": period,
         },
+    ]
+
+
+def test_parse_fuelhh_returns_one_row_per_fuel_type() -> None:
+    shared = {
+        "kafka_topic": "elexon.fuelhh.raw",
+        "kafka_partition": 0,
+        "kafka_offset": 5,
+        "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
+        "period_from": datetime(2026, 12, 21, 18, 30, tzinfo=UTC),
+        "period_to": datetime(2026, 12, 21, 19, 0, tzinfo=UTC),
+        "settlement_date": date(2026, 12, 21),
+        "settlement_period": 38,
+        "publish_time": datetime(2026, 12, 21, 19, 0, tzinfo=UTC),
+    }
+
+    assert parse_fuelhh(FUELHH_ROW) == [
+        {**shared, "fuel_type": "BIOMASS", "generation_mw": 3226},
+        {**shared, "fuel_type": "PS", "generation_mw": -250},
     ]

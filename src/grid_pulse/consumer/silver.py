@@ -1,5 +1,5 @@
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
 
 
 def parse_national(bronze_row: dict) -> list[dict]:
@@ -41,10 +41,10 @@ def latest_per_period(rows: list[dict]) -> list[dict]:
 def parse_regional(bronze_row: dict) -> list[dict]:
     """One bronze row -> one silver row per region per half-hour."""
     payload = json.loads(bronze_row["payload"])
-    rows = []
+    silver_list = []
     for period in payload["data"]:
         for region in period["regions"]:
-            rows.append(
+            silver_list.append(
                 {
                     "kafka_topic": bronze_row["kafka_topic"],
                     "kafka_partition": bronze_row["kafka_partition"],
@@ -58,4 +58,27 @@ def parse_regional(bronze_row: dict) -> list[dict]:
                     "intensity_index": region["intensity"]["index"],
                 }
             )
-    return rows
+    return silver_list
+
+
+def parse_fuelhh(bronze_row: dict) -> list[dict]:
+    """One bronze row -> one silver row per half-hour per fuel type."""
+    payload = json.loads(bronze_row["payload"])
+    silver_list = []
+    for item in payload["data"]:
+        silver_list.append(
+            {
+                "kafka_topic": bronze_row["kafka_topic"],
+                "kafka_partition": bronze_row["kafka_partition"],
+                "kafka_offset": bronze_row["kafka_offset"],
+                "fetched_at": bronze_row["fetched_at"],
+                "period_from": datetime.fromisoformat(item["startTime"]),
+                "period_to": datetime.fromisoformat(item["startTime"]) + timedelta(minutes=30),
+                "publish_time": datetime.fromisoformat(item["publishTime"]),
+                "settlement_date": date.fromisoformat(item["settlementDate"]),
+                "settlement_period": item["settlementPeriod"],
+                "fuel_type": item["fuelType"],
+                "generation_mw": item["generation"],
+            }
+        )
+    return silver_list
