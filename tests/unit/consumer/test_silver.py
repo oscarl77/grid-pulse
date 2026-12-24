@@ -157,6 +157,8 @@ def test_parse_regional_returns_one_row_per_region() -> None:
         "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
         "period_from": datetime(2026, 12, 17, 20, 30, tzinfo=UTC),
         "period_to": datetime(2026, 12, 17, 21, 0, tzinfo=UTC),
+        "settlement_date": date(2026, 12, 17),
+        "settlement_period": 42,
     }
 
     assert parse_regional(REGIONAL_ROW) == [

@@ -12,6 +12,7 @@ def parse_national(bronze_row: dict) -> list[dict]:
         raise KeyError("data")
     silver_list = []
     for item in payload["data"]:
+        settlement_date, settlement_period = to_settlement(datetime.fromisoformat(item["from"]))
         silver_list.append(
             {
                 "kafka_topic": bronze_row["kafka_topic"],
@@ -20,6 +21,8 @@ def parse_national(bronze_row: dict) -> list[dict]:
                 "fetched_at": bronze_row["fetched_at"],
                 "period_from": datetime.fromisoformat(item["from"]),
                 "period_to": datetime.fromisoformat(item["to"]),
+                "settlement_date": settlement_date,
+                "settlement_period": settlement_period,
                 "forecast": item["intensity"]["forecast"],
                 "actual": item["intensity"]["actual"],
                 "intensity_index": item["intensity"]["index"],
@@ -34,6 +37,9 @@ def parse_regional(bronze_row: dict) -> list[dict]:
     silver_list = []
     for period in payload["data"]:
         for region in period["regions"]:
+            settlement_date, settlement_period = to_settlement(
+                datetime.fromisoformat(period["from"])
+            )
             silver_list.append(
                 {
                     "kafka_topic": bronze_row["kafka_topic"],
@@ -42,6 +48,8 @@ def parse_regional(bronze_row: dict) -> list[dict]:
                     "fetched_at": bronze_row["fetched_at"],
                     "period_from": datetime.fromisoformat(period["from"]),
                     "period_to": datetime.fromisoformat(period["to"]),
+                    "settlement_date": settlement_date,
+                    "settlement_period": settlement_period,
                     "region_id": region["regionid"],
                     "region_name": region["shortname"],
                     "forecast": region["intensity"]["forecast"],
