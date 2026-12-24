@@ -1,9 +1,16 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
-from grid_pulse.consumer.silver import latest_per_period, parse_national, parse_regional
+from grid_pulse.consumer.silver import (
+    latest_fuelhh,
+    latest_per_period,
+    parse_fuelhh,
+    parse_national,
+    parse_regional,
+    to_settlement,
+)
 
 NATIONAL_ROW = {
     "kafka_topic": "carbon.national.raw",
@@ -50,6 +57,33 @@ REGIONAL_ROW = {
     ),
 }
 
+FUELHH_ROW = {
+    **NATIONAL_ROW,
+    "kafka_topic": "elexon.fuelhh.raw",
+    "payload": json.dumps(
+        {
+            "data": [
+                {
+                    "publishTime": "2026-12-21T19:00:00Z",
+                    "startTime": "2026-12-21T18:30:00Z",
+                    "settlementDate": "2026-12-21",
+                    "settlementPeriod": 38,
+                    "fuelType": "BIOMASS",
+                    "generation": 3226,
+                },
+                {
+                    "publishTime": "2026-12-21T19:00:00Z",
+                    "startTime": "2026-12-21T18:30:00Z",
+                    "settlementDate": "2026-12-21",
+                    "settlementPeriod": 38,
+                    "fuelType": "PS",
+                    "generation": -250,
+                },
+            ]
+        }
+    ),
+}
+
 
 def test_parse_national_returns_one_row_per_half_hour() -> None:
     rows = parse_national(NATIONAL_ROW)
@@ -58,6 +92,7 @@ def test_parse_national_returns_one_row_per_half_hour() -> None:
     row = rows[0]
     assert row["period_from"] == datetime(2026, 12, 17, 20, 0, tzinfo=UTC)
     assert row["period_to"] == datetime(2026, 12, 17, 20, 30, tzinfo=UTC)
+    assert row["settlement_period"] == 41
     assert row["forecast"] == 110
     assert row["actual"] == 113
     assert row["intensity_index"] == "moderate"
@@ -123,6 +158,8 @@ def test_parse_regional_returns_one_row_per_region() -> None:
         "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
         "period_from": datetime(2026, 12, 17, 20, 30, tzinfo=UTC),
         "period_to": datetime(2026, 12, 17, 21, 0, tzinfo=UTC),
+        "settlement_date": date(2026, 12, 17),
+        "settlement_period": 42,
     }
 
     assert parse_regional(REGIONAL_ROW) == [
@@ -183,3 +220,62 @@ def test_latest_per_period_regional_keeps_newest_fetch_per_region() -> None:
             "period_from": period,
         },
     ]
+
+
+def test_parse_fuelhh_returns_one_row_per_fuel_type() -> None:
+    shared = {
+        "kafka_topic": "elexon.fuelhh.raw",
+        "kafka_partition": 0,
+        "kafka_offset": 5,
+        "fetched_at": datetime(2026, 12, 17, 20, 55, tzinfo=UTC),
+        "period_from": datetime(2026, 12, 21, 18, 30, tzinfo=UTC),
+        "period_to": datetime(2026, 12, 21, 19, 0, tzinfo=UTC),
+        "settlement_date": date(2026, 12, 21),
+        "settlement_period": 38,
+        "publish_time": datetime(2026, 12, 21, 19, 0, tzinfo=UTC),
+    }
+
+    assert parse_fuelhh(FUELHH_ROW) == [
+        {**shared, "fuel_type": "BIOMASS", "generation_mw": 3226},
+        {**shared, "fuel_type": "PS", "generation_mw": -250},
+    ]
+
+
+def fuelhh_version(fuel_type: str, published: int, fetched: int, mw: int) -> dict:
+    return {
+        "settlement_date": date(2026, 12, 21),
+        "settlement_period": 38,
+        "fuel_type": fuel_type,
+        "publish_time": datetime(2026, 12, 21, 19, published, tzinfo=UTC),
+        "fetched_at": datetime(2026, 12, 21, 20, fetched, tzinfo=UTC),
+        "kafka_offset": fetched,
+        "generation_mw": mw,
+    }
+
+
+def test_latest_fuelhh_chooses_newer_publish_time_over_newer_fetch() -> None:
+    rows = [
+        fuelhh_version("BIOMASS", published=0, fetched=30, mw=3226),  # old figure, fetched late
+        fuelhh_version("BIOMASS", published=5, fetched=10, mw=3300),  # revised figure
+        fuelhh_version("PS", published=0, fetched=10, mw=-250),
+    ]
+
+    assert latest_fuelhh(rows) == [rows[1], rows[2]]
+
+
+@pytest.mark.parametrize(
+    ("period_from", "expected"),
+    [
+        # winter: UK time matches UTC
+        (datetime(2026, 12, 21, 18, 30, tzinfo=UTC), (date(2026, 12, 21), 38)),
+        # summer: 23:00 UTC is already the next day in the UK
+        (datetime(2027, 6, 30, 23, 0, tzinfo=UTC), (date(2027, 7, 1), 1)),
+        # spring forward: the last period of a 46-period day
+        (datetime(2027, 3, 28, 22, 30, tzinfo=UTC), (date(2027, 3, 28), 46)),
+        # autumn back: the last period of a 50-period day
+        (datetime(2027, 10, 31, 23, 30, tzinfo=UTC), (date(2027, 10, 31), 50)),
+    ],
+    ids=["winter", "bst-new-day", "46-period-day", "50-period-day"],
+)
+def test_to_settlement(period_from: datetime, expected: tuple[date, int]) -> None:
+    assert to_settlement(period_from) == expected

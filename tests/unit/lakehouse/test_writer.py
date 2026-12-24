@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from grid_pulse.consumer.bronze import message_to_row
 from grid_pulse.lakehouse.catalog import get_catalog
@@ -43,6 +43,8 @@ def test_upsert_batch_updates_existing_row(tmp_path) -> None:
         "fetched_at": datetime(2026, 12, 17, 20, 5, tzinfo=UTC),
         "period_from": datetime(2026, 12, 17, 20, 0, tzinfo=UTC),
         "period_to": datetime(2026, 12, 17, 20, 30, tzinfo=UTC),
+        "settlement_date": date(2026, 12, 17),
+        "settlement_period": 41,
         "forecast": 110,
         "actual": None,
         "intensity_index": "moderate",

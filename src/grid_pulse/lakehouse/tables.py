@@ -8,6 +8,7 @@ from grid_pulse.lakehouse.schemas import (
     BRONZE_RAW,
     SILVER_CARBON_NATIONAL,
     SILVER_CARBON_REGIONAL,
+    SILVER_FUELHH,
 )
 
 
@@ -41,3 +42,8 @@ def get_silver_national_table(catalog: Catalog | None = None) -> Table:
 def get_silver_regional_table(catalog: Catalog | None = None) -> Table:
     """Return the silver regional table"""
     return _get_table("silver", "carbon_regional", SILVER_CARBON_REGIONAL, catalog)
+
+
+def get_silver_fuelhh_table(catalog: Catalog | None = None) -> Table:
+    """Return the silver FUELHH table"""
+    return _get_table("silver", "fuelhh", SILVER_FUELHH, catalog)
