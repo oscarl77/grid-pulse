@@ -1,6 +1,8 @@
 import logging
+from datetime import UTC, datetime, timedelta
 
 from pyiceberg.catalog import Catalog
+from pyiceberg.expressions import AlwaysTrue, GreaterThanOrEqual
 
 from grid_pulse.config import TOPIC_CARBON_NATIONAL, TOPIC_CARBON_REGIONAL
 from grid_pulse.consumer.silver import latest_per_period, parse_national, parse_regional
@@ -14,14 +16,20 @@ from grid_pulse.lakehouse.writer import upsert_batch
 logger = logging.getLogger(__name__)
 
 
-def build_silver(catalog: Catalog | None = None) -> None:
-    """Rebuild the silver carbon tables from all of bronze."""
+def build_silver(catalog: Catalog | None = None, since: datetime | None = None) -> None:
+    """Rebuild the silver carbon tables from bronze rows fetched at or after 'since'.
+    With no 'since', rebuild from all of bronze."""
     targets = {
         TOPIC_CARBON_NATIONAL: (parse_national, get_silver_national_table(catalog)),
         TOPIC_CARBON_REGIONAL: (parse_regional, get_silver_regional_table(catalog)),
     }
     parsed = {topic: [] for topic in targets}
-    bronze_rows = get_bronze_carbon_table(catalog).scan().to_arrow().to_pylist()
+    row_filter = AlwaysTrue()
+    if since is not None:
+        row_filter = GreaterThanOrEqual("fetched_at", since.isoformat())
+    bronze_rows = (
+        get_bronze_carbon_table(catalog).scan(row_filter=row_filter).to_arrow().to_pylist()
+    )
     for row in bronze_rows:
         parse, _ = targets[row["kafka_topic"]]
         try:
@@ -47,4 +55,4 @@ def build_silver(catalog: Catalog | None = None) -> None:
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    build_silver()
+    build_silver(since=datetime.now(UTC) - timedelta(hours=48))

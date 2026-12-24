@@ -23,12 +23,16 @@ def bronze_row(offset: int, minute: int, payload: dict) -> dict:
     }
 
 
-def national_payload(actual: int | None) -> dict:
+def national_payload(
+    actual: int | None,
+    start: str = "2026-12-17T20:00Z",
+    end: str = "2026-12-17T20:30Z",
+) -> dict:
     return {
         "data": [
             {
-                "from": "2026-12-17T20:00Z",
-                "to": "2026-12-17T20:30Z",
+                "from": start,
+                "to": end,
                 "intensity": {"forecast": 110, "actual": actual, "index": "moderate"},
             }
         ]
@@ -76,3 +80,21 @@ def test_build_silver_dedupes_skips_bad_rows_and_is_idempotent(tmp_path) -> None
     assert len(regional) == 1
     assert regional[0]["region_id"] == 1
     assert regional[0]["forecast"] == 0
+
+
+def test_build_silver_ignores_rows_fetched_before_since(tmp_path) -> None:
+    catalog = get_catalog(tmp_path)
+    write_batch(
+        get_bronze_carbon_table(catalog),
+        [
+            bronze_row(0, 5, national_payload(113)),
+            bronze_row(
+                1, 35, national_payload(110, start="2026-12-17T20:30Z", end="2026-12-17T21:00Z")
+            ),
+        ],
+    )
+    build_silver(catalog, since=datetime(2026, 12, 17, 20, 35, tzinfo=UTC))
+    national = get_silver_national_table(catalog).scan().to_arrow().to_pylist()
+
+    assert len(national) == 1
+    assert national[0]["period_from"] == datetime(2026, 12, 17, 20, 30, tzinfo=UTC)
