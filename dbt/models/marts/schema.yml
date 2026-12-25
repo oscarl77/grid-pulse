@@ -40,3 +40,16 @@ models:
       - name: intensity_index
         data_tests:
           - not_null
+
+    - name: dim_fuel
+      columns:
+      - name: fuel_type
+        data_tests:
+          - not_null
+          - unique
+      - name: fuel_name
+      - name: fuel_category
+        data_tests:
+        - accepted_values:
+          arguments:
+            values: ['renewable', 'fossil', 'interconnector', 'nuclear', 'other', 'storage']
