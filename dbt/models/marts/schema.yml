@@ -53,3 +53,28 @@ models:
         - accepted_values:
           arguments:
             values: ['renewable', 'fossil', 'interconnector', 'nuclear', 'other', 'storage']
+
+  - name: fact_generation
+    columns:
+    - name: fuel_type
+      data_tests:
+        - not_null
+        - relationships:
+            arguments:
+              to: ref("dim_fuel")
+              field: fuel_type
+    - name: generation_mw
+      data_tests:
+        - not_null
+    - name: period_from
+      data_tests:
+        - not_null
+    - name: settlement_date
+      data_tests:
+        - not_null
+    - name: settlement_period
+      data_tests:
+        - not_null
+    - name: publish_time
+      data_tests:
+        - not_null
