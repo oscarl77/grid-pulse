@@ -1,4 +1,21 @@
-fuel_type,fuel_name,fuel_category,is_low_carbon
-CCGT,Combined cycle gas turbine,fossil,false
-WIND,Wind,renewable,true
+fuel_type,fuel_name,fuel_category
+BIOMASS,Biomass,renewable
+CCGT,Combined cycle gas turbine,fossil
+COAL,Coal,fossil
+INTELEC,France,interconnector
+INTEW,Ireland,interconnector
+INTFR,France,interconnector
+INTGRNL,Ireland,interconnector
+INTIFA2,France,interconnector
+INTIRL,Northern Ireland,interconnector
+INTNED,Netherlands,interconnector
+INTNEM,Belgium,interconnector
+INTNSL,Norway,interconnector
+INTVKL,Denmark,interconnector
+NPSHYD,Hydro,renewable
+NUCLEAR,Nuclear,Nuclear
+OCGT,Open cycle gas turbine,fossil,
+OIL,Oil,fossil
+OTHER,Other,other
+WIND,Wind,renewable
 PS,Pumped storage,storage,
