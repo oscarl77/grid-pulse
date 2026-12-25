@@ -2,3 +2,7 @@ name: grid_pulse
 version: "1.0.0"
 profile: grid_pulse
 model-paths: ["models"]
+models:
+  grid_pulse:
+    marts:
+      +materialized: table
