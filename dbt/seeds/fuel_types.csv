@@ -1,0 +1,4 @@
+fuel_type,fuel_name,fuel_category,is_low_carbon
+CCGT,Combined cycle gas turbine,fossil,false
+WIND,Wind,renewable,true
+PS,Pumped storage,storage,
