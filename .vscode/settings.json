@@ -1,0 +1,6 @@
+{
+  "terminal.integrated.env.osx": {
+    "DBT_PROJECT_DIR": "dbt",
+    "DBT_PROFILES_DIR": "dbt"
+  }
+}
