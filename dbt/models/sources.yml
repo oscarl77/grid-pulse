@@ -7,3 +7,4 @@ sources:
     tables:
       - name: carbon_national
       - name: carbon_regional
+      - name: fuelhh
