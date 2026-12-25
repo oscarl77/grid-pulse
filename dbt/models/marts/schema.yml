@@ -6,6 +6,10 @@ models:
       data_tests:
         - unique
         - not_null
+        - relationships:
+            arguments:
+              to: ref('dim_region')
+              field: region_id
     - name: region_name
       data_tests:
         - not_null
@@ -14,3 +18,25 @@ models:
         - accepted_values:
             arguments:
               values: ['dno', 'country', 'national']
+
+    - name: fact_carbon_intensity
+      columns:
+      - name: region_id
+        data_tests:
+          - not_null
+      - name: settlement_date
+        data_tests:
+          - not_null
+      - name: settlement_period
+        data_tests:
+          - not_null
+      - name: period_from
+        data_tests:
+          - not_null
+      - name: forecast
+        data_tests:
+          - not_null
+      - name: actual
+      - name: intensity_index
+        data_tests:
+          - not_null
