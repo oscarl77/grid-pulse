@@ -1,0 +1,12 @@
+grid_pulse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: warehouse/gridpulse.duckdb
+      plugins:
+        - module: iceberg
+          config:
+            catalog: local
+            type: sql
+            uri: sqlite:///warehouse/catalog.db
