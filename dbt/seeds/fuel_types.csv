@@ -13,9 +13,9 @@ INTNEM,Belgium,interconnector
 INTNSL,Norway,interconnector
 INTVKL,Denmark,interconnector
 NPSHYD,Hydro,renewable
-NUCLEAR,Nuclear,Nuclear
-OCGT,Open cycle gas turbine,fossil,
+NUCLEAR,Nuclear,nuclear
+OCGT,Open cycle gas turbine,fossil
 OIL,Oil,fossil
 OTHER,Other,other
 WIND,Wind,renewable
-PS,Pumped storage,storage,
+PS,Pumped storage,storage
